@@ -2,6 +2,8 @@
 
 A mobile-first, static directory for **mini market / minimart / convenience-store listings inside Mandalay**.
 
+**Live:** https://han090-cs.github.io/mandalay-minimart/
+
 ## GitHub Pages deployment
 
 This project has no build step and no API key. Put `index.html` and `shops.json` in the **root of the repository**.
