@@ -7,6 +7,9 @@
 <meta name="description" content="Mandalay minimart and convenience store finder — search by road, township or shop name">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Mandalay Minimart Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#F6F4EF; --surface:#FFFFFF; --surface-2:#EFF2EC;
@@ -27,6 +30,10 @@ button,input,select{font-family:inherit}
 
 /* Header */
 header{margin-bottom:20px}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.lang-toggle{display:flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;background:var(--surface);flex-shrink:0}
+.lang-toggle button{border:none;background:transparent;padding:8px 14px;cursor:pointer;font-weight:700;font-size:.85rem;color:var(--muted)}
+.lang-toggle button.active{background:var(--sage);color:#fff}
 .eyebrow{font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sage)}
 .logo{font-size:2.15rem;font-weight:800;letter-spacing:-.02em;margin:2px 0 4px;color:var(--slate)}
 .subtitle{color:var(--muted);font-size:.98rem;margin:0}
@@ -142,9 +149,17 @@ dialog::backdrop{background:rgba(43,47,44,.45)}
 <body>
 <div class="container">
   <header>
-    <div class="eyebrow">Mandalay · Minimart Finder</div>
-    <h1 class="logo">Mandalay Minimart</h1>
-    <p class="subtitle">မန္တလေးမြို့အတွင်း Mini Market / Minimart ရှာဖွေပါ — လမ်း၊ မြို့နယ်၊ ဆိုင်နာမည်နဲ့ ရှာလို့ရတယ်</p>
+    <div class="header-top">
+      <div>
+        <div class="eyebrow" id="eyebrow">Mandalay · Minimart Finder</div>
+        <h1 class="logo">Mandalay Minimart</h1>
+      </div>
+      <div class="lang-toggle" role="group" aria-label="Language / ဘာသာ">
+        <button type="button" id="langMy">မြန်မာ</button>
+        <button type="button" id="langEn">EN</button>
+      </div>
+    </div>
+    <p class="subtitle" id="subtitle"></p>
     <div class="stats" id="stats" aria-live="polite"></div>
   </header>
 
@@ -188,25 +203,95 @@ dialog::backdrop{background:rgba(43,47,44,.45)}
 
 <dialog id="modal">
   <div class="modal-header">
-    <h2>ဆိုင်အသစ်ထည့်ရန်</h2>
+    <h2 id="modalTitle"></h2>
     <button type="button" class="close-btn" id="closeBtn" aria-label="ပိတ်ရန်">✕</button>
   </div>
   <form id="addForm">
-    <div class="form-group"><label for="fBrand">ဆိုင်အမျိုးအစား</label><select id="fBrand" required></select></div>
-    <div class="form-group"><label for="fName">ဆိုင်အမည်</label><input id="fName" type="text" placeholder="CoCo Branch 1" required></div>
-    <div class="form-group"><label for="fAddr">လိပ်စာ / လမ်းနာမည်</label><input id="fAddr" type="text" placeholder="(84) လမ်း၊ (30x77)" required></div>
-    <div class="form-group"><label for="fTown">မြို့နယ်</label><input id="fTown" type="text" placeholder="ချမ်းအေးသာစံ" required></div>
-    <div class="form-group"><label for="fPhone">ဖုန်း</label><input id="fPhone" type="tel" placeholder="09-xxxxxxxxx"></div>
+    <div class="form-group"><label for="fBrand" id="lBrand">ဆိုင်အမျိုးအစား</label><select id="fBrand" required></select></div>
+    <div class="form-group"><label for="fName" id="lName">ဆိုင်အမည်</label><input id="fName" type="text" placeholder="CoCo Branch 1" required></div>
+    <div class="form-group"><label for="fAddr" id="lAddr">လိပ်စာ / လမ်းနာမည်</label><input id="fAddr" type="text" placeholder="(84) လမ်း၊ (30x77)" required></div>
+    <div class="form-group"><label for="fTown" id="lTown">မြို့နယ်</label><input id="fTown" type="text" placeholder="ချမ်းအေးသာစံ" required></div>
+    <div class="form-group"><label for="fPhone" id="lPhone">ဖုန်း</label><input id="fPhone" type="tel" placeholder="09-xxxxxxxxx"></div>
     <div class="form-group"><button type="button" class="card-link" id="fGps">📍 တည်နေရာယူမည်</button></div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" id="cancelBtn">မထည့်ပါ</button>
-      <button type="submit" class="btn btn-primary">ထည့်မည်</button>
+      <button type="button" class="btn btn-ghost" id="cancelBtn"></button>
+      <button type="submit" class="btn btn-primary" id="submitBtn"></button>
     </div>
   </form>
 </dialog>
 
 <script>
-const state={shops:[],mine:[],brand:'all',town:'all',query:'',favOnly:false,pos:null,sort:'default',favs:new Set(),meta:null};
+const state={shops:[],mine:[],brand:'all',town:'all',query:'',favOnly:false,pos:null,sort:'default',favs:new Set(),meta:null,
+  lang:(()=>{try{return localStorage.getItem('lang')==='en'?'en':'my'}catch(e){return 'my'}})()};
+const T={
+my:{subtitle:'မန္တလေးမြို့အတွင်း Mini Market / Minimart ရှာဖွေပါ — လမ်း၊ မြို့နယ်၊ ဆိုင်နာမည်နဲ့ ရှာလို့ရတယ်',
+ searchPh:'လမ်း / နံပါတ် / မြို့နယ် / ဆိုင်နာမည် ရိုက်ပါ',searchAria:'ဆိုင်ရှာရန်',clearQAria:'ရှာထားတာ ဖျက်ရန်',
+ search:'ရှာမည်',near:'📍 အနီးဆုံး',fav:'★ အကြိုက်ဆုံး',add:'＋ ဆိုင်ထည့်',
+ brandAria:'ဆိုင်အမျိုးအစား ရွေးရန်',sortAria:'အစီအစဉ် ရွေးရန်',townsAria:'မြို့နယ် စစ်ရန်',
+ sortDefault:'အစီအစဉ် — ပုံမှန်',sortName:'နာမည် A–Z',sortTown:'မြို့နယ်အလိုက်',sortPhone:'ဖုန်းရှိတာ အရင်',sortNear:'အနီးဆုံး အရင် (GPS လို)',
+ loading:'ဒေတာဖတ်နေသည်…',clearAll:'စစ်ထားတာ အကုန်ဖျက်',allTowns:'မြို့နယ်အားလုံး',allBrands:n=>`ဆိုင်အမျိုးအစား အားလုံး (${n})`,
+ countAll:n=>`${n} ဆိုင်`,countOf:(n,t)=>`${t} ဆိုင်ထဲမှ ${n} ဆိုင်`,
+ emptyTitle:'ရှာလိုတဲ့ဆိုင် မတွေ့ပါ',emptyBody:'စာလုံးပေါင်း စစ်ကြည့်ပါ၊ ဒါမှမဟုတ် စစ်ထားတာတွေ ဖျက်ပြီး ပြန်ရှာပါ။',
+ favAdd:'အကြိုက်ဆုံး ထည့်ရန်',favRemove:'အကြိုက်ဆုံး ဖယ်ရန်',verified:'✓ စစ်ဆေးပြီး',noAddr:'လိပ်စာမရှိ',
+ open:'● ဖွင့်ထားတယ်',closed:'● ပိတ်ထားတယ်',copy:'ကူးယူ',maps:'Maps ဖွင့်',share:'မျှဝေ',
+ copiedPhone:'ဖုန်းနံပါတ် ကူးပြီးပြီ',copied:'ကူးပြီးပြီ',
+ statShops:'ဆိုင်',statTowns:'မြို့နယ်',statPhones:'ဆိုင် ဖုန်းရှိ',
+ footUpdated:d=>`ဒေတာ နောက်ဆုံးပြင်ဆင် — ${d}`,footNote:'ဆိုင်ဖွင့်/ပိတ် အချိန်နဲ့ လိပ်စာတွေက ပြောင်းနိုင်တာမို့ မသွားခင် ဖုန်းဆက်စစ်တာ ကောင်းပါတယ်။',
+ other:'အခြား',statusCity:'မန္တလေးမြို့တွင်းသာ',loadFail:'ဒေတာ မရနိုင်သေးပါ',noFile:'shops.json မတွေ့ပါ',
+ loadFailTitle:'ဒေတာဖတ်မရပါ',loadFailBody:'ခဏနေမှ ပြန်ဖွင့်ကြည့်ပါ။',
+ gpsNone:'GPS မရနိုင်',locating:'တည်နေရာယူနေသည်…',sortedNear:'အနီးဆုံးကနေ စီထားတယ်',locFail:'တည်နေရာ ရယူမရခဲ့',
+ modalTitle:'ဆိုင်အသစ်ထည့်ရန်',closeAria:'ပိတ်ရန်',lBrand:'ဆိုင်အမျိုးအစား',lName:'ဆိုင်အမည်',
+ lAddr:'လိပ်စာ / လမ်းနာမည်',lTown:'မြို့နယ်',lPhone:'ဖုန်း',addrPh:'(84) လမ်း၊ (30x77)',townPh:'ချမ်းအေးသာစံ',
+ gpsBtn:'📍 တည်နေရာယူမည်',gpsDone:'✓ ရပြီ',cancel:'မထည့်ပါ',submit:'ထည့်မည်',added:'ထည့်ပြီးပါပြီ'},
+en:{subtitle:'Find mini markets and minimarts in Mandalay — search by road, township or shop name',
+ searchPh:'Type a road / number / township / shop name',searchAria:'Search shops',clearQAria:'Clear search',
+ search:'Search',near:'📍 Nearest',fav:'★ Favourites',add:'＋ Add shop',
+ brandAria:'Choose shop type',sortAria:'Choose sort order',townsAria:'Filter by township',
+ sortDefault:'Sort — Default',sortName:'Name A–Z',sortTown:'By township',sortPhone:'With phone first',sortNear:'Nearest first (needs GPS)',
+ loading:'Loading data…',clearAll:'Clear all filters',allTowns:'All townships',allBrands:n=>`All shop types (${n})`,
+ countAll:n=>`${n} shops`,countOf:(n,t)=>`${n} of ${t} shops`,
+ emptyTitle:'No shop found',emptyBody:'Check the spelling, or clear the filters and search again.',
+ favAdd:'Add to favourites',favRemove:'Remove from favourites',verified:'✓ Verified',noAddr:'No address',
+ open:'● Open now',closed:'● Closed',copy:'Copy',maps:'Open Maps',share:'Share',
+ copiedPhone:'Phone number copied',copied:'Copied',
+ statShops:'shops',statTowns:'townships',statPhones:'with phone',
+ footUpdated:d=>`Data last updated — ${d}`,footNote:'Opening hours and addresses can change, so it is worth calling before you go.',
+ other:'Other',statusCity:'Mandalay city only',loadFail:'Data unavailable',noFile:'shops.json not found',
+ loadFailTitle:'Could not load data',loadFailBody:'Please try again in a moment.',
+ gpsNone:'GPS unavailable',locating:'Getting your location…',sortedNear:'Sorted by nearest',locFail:'Could not get location',
+ modalTitle:'Add a new shop',closeAria:'Close',lBrand:'Shop type',lName:'Shop name',
+ lAddr:'Address / road',lTown:'Township',lPhone:'Phone',addrPh:'84th St, (30x77)',townPh:'Chan Aye Thar San',
+ gpsBtn:'📍 Get location',gpsDone:'✓ Got it',cancel:'Cancel',submit:'Add',added:'Shop added'}};
+const t=k=>T[state.lang][k];
+let fPos=null;
+const TOWN_EN={'ချမ်းအေးသာစံ':'Chan Aye Thar San','အောင်မြေသာစံ':'Aung Myay Thar San','မဟာအောင်မြေ':'Maha Aung Myay','ချမ်းမြသာစည်':'Chan Myay Thar Si','ပြည်ကြီးတံခွန်':'Pyi Gyi Tagun','အမရပူရ':'Amarapura','မန္တလေး':'Mandalay'};
+const townLabel=x=>state.lang==='en'?(TOWN_EN[x]||x):x;
+function applyLang(){
+  document.documentElement.lang=state.lang==='en'?'en':'my';
+  $('#langMy').classList.toggle('active',state.lang==='my');
+  $('#langEn').classList.toggle('active',state.lang==='en');
+  $('#subtitle').textContent=t('subtitle');
+  const q=$('#search');q.placeholder=t('searchPh');q.setAttribute('aria-label',t('searchAria'));
+  $('#clearQ').setAttribute('aria-label',t('clearQAria'));
+  $('#searchBtn').textContent=t('search');$('#locBtn').textContent=t('near');
+  $('#favBtn').textContent=t('fav');$('#addBtn').textContent=t('add');
+  $('#brandSel').setAttribute('aria-label',t('brandAria'));
+  $('#sortSel').setAttribute('aria-label',t('sortAria'));
+  $('#towns').setAttribute('aria-label',t('townsAria'));
+  const so={default:'sortDefault',name:'sortName',town:'sortTown',phone:'sortPhone',near:'sortNear'};
+  [...$('#sortSel').options].forEach(o=>o.textContent=t(so[o.value]));
+  $('#clearAll').textContent=t('clearAll');
+  $('#modalTitle').textContent=t('modalTitle');
+  $('#closeBtn').setAttribute('aria-label',t('closeAria'));
+  $('#lBrand').textContent=t('lBrand');$('#lName').textContent=t('lName');
+  $('#lAddr').textContent=t('lAddr');$('#lTown').textContent=t('lTown');$('#lPhone').textContent=t('lPhone');
+  $('#fAddr').placeholder=t('addrPh');$('#fTown').placeholder=t('townPh');
+  if(!fPos)$('#fGps').textContent=t('gpsBtn');
+  $('#cancelBtn').textContent=t('cancel');$('#submitBtn').textContent=t('submit');
+}
+function setLang(l){state.lang=l;try{localStorage.setItem('lang',l)}catch(e){}
+  applyLang();refreshBrandForm();renderStats();render();
+  if(state.shops.length)$('#status').textContent=t('statusCity');}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>{const d=document.createElement('div');d.textContent=s??'';return d.innerHTML};
 const escA=s=>esc(s).replace(/"/g,'&quot;');
@@ -262,7 +347,7 @@ function hoursHtml(s){
     const now=new Date(),mins=now.getHours()*60+now.getMinutes();
     const open=+m[1]*60+ +m[2],close=+m[3]*60+ +m[4];
     const isOpen=close>open?(mins>=open&&mins<close):(mins>=open||mins<close);
-    badge=isOpen?' <span class="open">● ဖွင့်ထားတယ်</span>':' <span class="closed">● ပိတ်ထားတယ်</span>';
+    badge=isOpen?` <span class="open">${t('open')}</span>`:` <span class="closed">${t('closed')}</span>`;
   }
   return `<div class="card-hours">🕐 ${esc(s.hours)}${badge}</div>`;
 }
@@ -287,14 +372,13 @@ function render(){
   else if(state.sort==='near'||state.pos)rows.sort((a,b)=>(a._d??1e9)-(b._d??1e9));
 
   const total=all().length;
-  $('#count').textContent=rows.length===total?`${total} ဆိုင်`:`${total} ဆိုင်ထဲမှ ${rows.length} ဆိုင်`;
+  $('#count').textContent=rows.length===total?t('countAll')(total):t('countOf')(rows.length,total);
   $('#clearAll').classList.toggle('show',!!filtersActive());
   $('#clearQ').classList.toggle('show',!!state.query);
 
   $('#cards').innerHTML=!rows.length
-    ?`<div class="empty"><div class="empty-icon">🔍</div><strong>ရှာလိုတဲ့ဆိုင် မတွေ့ပါ</strong><br>
-      စာလုံးပေါင်း စစ်ကြည့်ပါ၊ ဒါမှမဟုတ် စစ်ထားတာတွေ ဖျက်ပြီး ပြန်ရှာပါ။<br>
-      <button type="button" class="btn btn-primary" id="emptyClear">စစ်ထားတာ အကုန်ဖျက်</button></div>`
+    ?`<div class="empty"><div class="empty-icon">🔍</div><strong>${t('emptyTitle')}</strong><br>${t('emptyBody')}<br>
+      <button type="button" class="btn btn-primary" id="emptyClear">${t('clearAll')}</button></div>`
     :rows.map((s,i)=>{
       const isFav=state.favs.has(s.id);
       const title=[brandLabel(brandKey(s))||s.brand_name||'Minimart',s.branch].filter(Boolean).join(' ');
@@ -302,21 +386,21 @@ function render(){
         <div class="card-header">
           <div class="card-title">${esc(title)}</div>
           <button type="button" class="fav-btn ${isFav?'active':''}" data-fav="${escA(s.id)}"
-            aria-label="အကြိုက်ဆုံး ${isFav?'ဖယ်ရန်':'ထည့်ရန်'}" aria-pressed="${isFav}">★</button>
+            aria-label="${isFav?t('favRemove'):t('favAdd')}" aria-pressed="${isFav}">★</button>
         </div>
         <div class="card-meta">
-          <span class="meta-tag">${esc(s.township_mm||'မန္တလေး')}</span>
-          ${s.confidence==='verified'?'<span class="meta-tag verified">✓ စစ်ဆေးပြီး</span>':''}
+          <span class="meta-tag">${esc(townLabel(s.township_mm||'မန္တလေး'))}</span>
+          ${s.confidence==='verified'?`<span class="meta-tag verified">${t('verified')}</span>`:''}
           ${Number.isFinite(s._d)?`<span class="meta-tag dist">📍 ${fmtDist(s._d)}</span>`:''}
         </div>
-        <div class="card-address">${esc(s.address_mm||s.name||'လိပ်စာမရှိ')}</div>
+        <div class="card-address">${esc(s.address_mm||s.name||t('noAddr'))}</div>
         ${hoursHtml(s)}
         ${s.phone?`<div class="card-phone">☎ <a href="tel:${escA(String(s.phone).replace(/[^0-9+]/g,''))}">${esc(s.phone)}</a>
-          <button type="button" class="copy-btn" data-copy="${escA(s.phone)}">ကူးယူ</button></div>`:''}
+          <button type="button" class="copy-btn" data-copy="${escA(s.phone)}">${t('copy')}</button></div>`:''}
         <div class="card-actions">
-          <a class="card-link main" target="_blank" rel="noopener" href="${mapsUrl(s)}">Maps ဖွင့်</a>
+          <a class="card-link main" target="_blank" rel="noopener" href="${mapsUrl(s)}">${t('maps')}</a>
           ${s.foodpanda_url?`<a class="card-link" target="_blank" rel="noopener" href="${escA(s.foodpanda_url)}">Food</a>`:''}
-          <button class="card-link" type="button" data-share="${i}">မျှဝေ</button>
+          <button class="card-link" type="button" data-share="${i}">${t('share')}</button>
         </div>
       </article>`;
     }).join('');
@@ -328,7 +412,7 @@ function render(){
     save();render();
   });
   $$('[data-copy]').forEach(b=>b.onclick=()=>{
-    const done=()=>toast('ဖုန်းနံပါတ် ကူးပြီးပြီ');
+    const done=()=>toast(t('copiedPhone'));
     if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(done).catch(()=>toast(b.dataset.copy));
     else toast(b.dataset.copy);
   });
@@ -336,16 +420,16 @@ function render(){
     const s=rows[+b.dataset.share];
     const txt=`${s.brand_name||''} ${s.branch||''}\n${s.address_mm||''}\n${s.phone||''}\n${mapsUrl(s)}`;
     if(navigator.share)navigator.share({text:txt}).catch(()=>{});
-    else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('ကူးပြီးပြီ'));
+    else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast(t('copied')));
   });
 
   const brands=brandOptions();
-  $('#brandSel').innerHTML=`<option value="all">ဆိုင်အမျိုးအစား အားလုံး (${brands.length})</option>`+
+  $('#brandSel').innerHTML=`<option value="all">${t('allBrands')(brands.length)}</option>`+
     brands.map(b=>`<option value="${escA(b.key)}" ${state.brand===b.key?'selected':''}>${esc(b.label)} (${b.n})</option>`).join('');
-  const towns=townOptions();
+  const towns=townOptions();const t2=t;
   $('#towns').innerHTML=[{t:'all',n:total},...towns].map(({t,n})=>
     `<button type="button" class="filter-chip ${state.town===t?'active':''}" data-town="${escA(t)}">
-      ${t==='all'?'မြို့နယ်အားလုံး':esc(t)} <span class="n">${n}</span></button>`).join('');
+      ${t==='all'?t2('allTowns'):esc(townLabel(t))} <span class="n">${n}</span></button>`).join('');
   $$('#towns [data-town]').forEach(b=>b.onclick=()=>{state.town=b.dataset.town;render()});
 }
 function clearFilters(){
@@ -358,18 +442,17 @@ function renderStats(){
   const towns=new Set(shops.map(s=>s.township_mm).filter(t=>t&&t!=='မန္တလေး'));
   const phones=shops.filter(s=>s.phone).length;
   $('#stats').innerHTML=
-    `<span class="stat"><b>${shops.length}</b> ဆိုင်</span>
-     <span class="stat"><b>${towns.size}</b> မြို့နယ်</span>
-     <span class="stat"><b>${phones}</b> ဆိုင် ဖုန်းရှိ</span>`;
-  $('#foot').innerHTML=`ဒေတာ နောက်ဆုံးပြင်ဆင် — ${esc(state.meta?.updated||'')}<br>
-    ဆိုင်ဖွင့်/ပိတ် အချိန်နဲ့ လိပ်စာတွေက ပြောင်းနိုင်တာမို့ မသွားခင် ဖုန်းဆက်စစ်တာ ကောင်းပါတယ်။`;
+    `<span class="stat"><b>${shops.length}</b> ${t('statShops')}</span>
+     <span class="stat"><b>${towns.size}</b> ${t('statTowns')}</span>
+     <span class="stat"><b>${phones}</b> ${t('statPhones')}</span>`;
+  $('#foot').innerHTML=`${esc(t('footUpdated')(state.meta?.updated||''))}<br>${t('footNote')}`;
 }
 function refreshBrandForm(){
   $('#fBrand').innerHTML=brandOptions().map(b=>`<option value="${escA(b.label)}">${esc(b.label)}</option>`).join('')
-    +'<option value="Other">အခြား</option>';
+    +`<option value="Other">${t('other')}</option>`;
 }
 function loadData(){
-  $('#status').textContent='ဒေတာဖတ်နေသည်…';
+  $('#status').textContent=t('loading');$('#count').textContent=t('loading');
   fetch('./shops.json',{cache:'no-store'})
     .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
     .then(d=>{
@@ -379,14 +462,14 @@ function loadData(){
       state.mine=readStore('mine',[]).filter(s=>s&&s.city_mm==='မန္တလေး');
       const valid=new Set(all().map(s=>s.id));
       state.favs=new Set(readStore('favs',[]).filter(id=>valid.has(id)));
-      $('#status').textContent='မန္တလေးမြို့တွင်းသာ';
+      $('#status').textContent=t('statusCity');
       refreshBrandForm();renderStats();render();
     })
     .catch(err=>{
       state.mine=readStore('mine',[]).filter(s=>s&&s.city_mm==='မန္တလေး');
-      $('#count').textContent='ဒေတာ မရနိုင်သေးပါ';
-      $('#status').textContent='shops.json မတွေ့ပါ';
-      $('#cards').innerHTML='<div class="empty"><div class="empty-icon">⚠️</div><strong>ဒေတာဖတ်မရပါ</strong><br>ခဏနေမှ ပြန်ဖွင့်ကြည့်ပါ။</div>';
+      $('#count').textContent=t('loadFail');
+      $('#status').textContent=t('noFile');
+      $('#cards').innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><strong>${t('loadFailTitle')}</strong><br>${t('loadFailBody')}</div>`;
       console.error('Dataset load failed:',err);
     });
 }
@@ -402,13 +485,13 @@ $('#sortSel').addEventListener('change',e=>{
   render();
 });
 function locate(){
-  if(!navigator.geolocation)return toast('GPS မရနိုင်');
-  toast('တည်နေရာယူနေသည်…');
+  if(!navigator.geolocation)return toast(t('gpsNone'));
+  toast(t('locating'));
   navigator.geolocation.getCurrentPosition(
     p=>{state.pos={lat:p.coords.latitude,lng:p.coords.longitude};
         state.sort='near';$('#sortSel').value='near';
-        $('#locBtn').classList.add('active');toast('အနီးဆုံးကနေ စီထားတယ်');render()},
-    ()=>toast('တည်နေရာ ရယူမရခဲ့'),{timeout:10000});
+        $('#locBtn').classList.add('active');toast(t('sortedNear'));render()},
+    ()=>toast(t('locFail')),{timeout:10000});
 }
 $('#locBtn').addEventListener('click',locate);
 $('#favBtn').addEventListener('click',()=>{
@@ -419,13 +502,13 @@ $('#favBtn').addEventListener('click',()=>{
 });
 $('#closeBtn').addEventListener('click',()=>$('#modal').close());
 $('#cancelBtn').addEventListener('click',()=>$('#modal').close());
-let fPos=null;
-$('#addBtn').addEventListener('click',()=>{fPos=null;$('#fGps').textContent='📍 တည်နေရာယူမည်';$('#modal').showModal()});
+/* fPos declared above */
+$('#addBtn').addEventListener('click',()=>{fPos=null;$('#fGps').textContent=t('gpsBtn');$('#modal').showModal()});
 $('#fGps').addEventListener('click',()=>{
-  if(!navigator.geolocation)return toast('GPS မရ');
+  if(!navigator.geolocation)return toast(t('gpsNone'));
   navigator.geolocation.getCurrentPosition(
-    p=>{fPos={lat:p.coords.latitude,lng:p.coords.longitude};$('#fGps').textContent='✓ ရပြီ'},
-    ()=>toast('တည်နေရာ ရယူမရခဲ့'));
+    p=>{fPos={lat:p.coords.latitude,lng:p.coords.longitude};$('#fGps').textContent=t('gpsDone')},
+    ()=>toast(t('locFail')));
 });
 $('#addForm').addEventListener('submit',e=>{
   e.preventDefault();
@@ -435,8 +518,11 @@ $('#addForm').addEventListener('submit',e=>{
     city_mm:'မန္တလေး',state_mm:'မန္တလေးတိုင်းဒေသကြီး',phone:$('#fPhone').value.trim(),
     category:'mini_market',status:'active',source:'User added',confidence:'user-added',
     lat:fPos?.lat,lng:fPos?.lng});
-  save();$('#modal').close();$('#addForm').reset();toast('ထည့်ပြီးပါပြီ');renderStats();render();
+  save();$('#modal').close();$('#addForm').reset();toast(t('added'));renderStats();render();
 });
+$('#langMy').addEventListener('click',()=>setLang('my'));
+$('#langEn').addEventListener('click',()=>setLang('en'));
+applyLang();
 loadData();
 </script>
 </body>
