@@ -9,7 +9,7 @@
 <title>Mandalay Minimart Finder</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap" rel="stylesheet">
@@ -573,7 +573,7 @@ $('#mapBtn').addEventListener('click',()=>{
   $('#map').classList.toggle('show',state.mapOn);
   $('#mapBtn').classList.toggle('active',state.mapOn);
   $('#mapBtn').setAttribute('aria-pressed',String(state.mapOn));
-  if(state.mapOn&&!window.L){const sc=document.createElement('script');sc.src='./leaflet.js';sc.onload=render;document.head.appendChild(sc)}
+  if(state.mapOn&&!window.L){const sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.onload=render;document.head.appendChild(sc)}
   else render();
 });
 $('#openBtn').addEventListener('click',()=>{
