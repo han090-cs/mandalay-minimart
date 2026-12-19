@@ -1,734 +1,443 @@
 <!doctype html>
 <html lang="my">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#D4A574">
-  <meta name="description" content="Mandalay convenience store and minimart finder">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>Mandalay Minimart Finder</title>
-  <style>
-    :root {
-      --bg: #fefbf7;
-      --surface: #ffffff;
-      --surface-2: #fffaf1;
-      --text: #2d241d;
-      --text-muted: #76685d;
-      --border: #eadbc2;
-      --accent: #d4a25d;
-      --accent-strong: #bf8740;
-      --accent-soft: #f9efe3;
-      --shadow-sm: 0 1px 2px rgba(45,36,29,.04);
-      --shadow: 0 10px 24px rgba(45,36,29,.08);
-    }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4F6358">
+<meta name="description" content="Mandalay minimart and convenience store finder — search by road, township or shop name">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mandalay Minimart Finder</title>
+<style>
+:root{
+  --bg:#F6F4EF; --surface:#FFFFFF; --surface-2:#EFF2EC;
+  --text:#2B2F2C; --muted:#66706A; --border:#DCE2D8;
+  --sage:#4F6358; --sage-dark:#3E5046; --sage-soft:#E4EBE1;
+  --clay:#C9A27E; --slate:#354F52;
+  --shadow-sm:0 1px 2px rgba(43,47,44,.05);
+  --shadow:0 10px 24px rgba(43,47,44,.09);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);line-height:1.55;
+  font-family:"Padauk","Myanmar Text","Noto Sans Myanmar",system-ui,sans-serif}
+button,input,select{font-family:inherit}
+:focus-visible{outline:3px solid rgba(79,99,88,.45);outline-offset:2px}
+.container{max-width:1080px;margin:0 auto;padding:28px 18px 64px}
 
-    * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; }
-    body {
-      background: linear-gradient(180deg, #fffdfb 0%, #fdf6ee 100%);
-      color: var(--text);
-      font-family: "Myanmar Text", "Noto Sans Myanmar", "Padauk", system-ui, sans-serif;
-      line-height: 1.5;
-    }
+/* Header */
+header{margin-bottom:20px}
+.eyebrow{font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sage)}
+.logo{font-size:2.15rem;font-weight:800;letter-spacing:-.02em;margin:2px 0 4px;color:var(--slate)}
+.subtitle{color:var(--muted);font-size:.98rem;margin:0}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:999px;
+  padding:6px 14px;font-size:.86rem;color:var(--muted);box-shadow:var(--shadow-sm)}
+.stat b{color:var(--sage-dark);font-size:.98rem}
 
-    .container {
-      max-width: 680px;
-      margin: 0 auto;
-      padding: 18px 14px 56px;
-    }
+/* Sticky toolbar */
+.toolbar{position:sticky;top:0;z-index:20;background:rgba(246,244,239,.94);
+  backdrop-filter:blur(8px);padding:12px 0 10px;margin-bottom:6px}
+.search-box{display:flex;gap:10px}
+.search-wrap{flex:1;position:relative}
+.search-wrap input{width:100%;padding:14px 42px 14px 16px;border:1px solid var(--border);
+  border-radius:var(--radius);background:var(--surface);font-size:1rem;color:var(--text);box-shadow:var(--shadow-sm)}
+.search-wrap input:focus{border-color:var(--sage);outline:none;box-shadow:0 0 0 4px rgba(79,99,88,.14)}
+.clear-q{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:var(--sage-soft);
+  color:var(--sage-dark);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:.95rem;display:none}
+.clear-q.show{display:block}
+.btn{padding:12px 18px;border-radius:var(--radius);border:1px solid transparent;cursor:pointer;
+  font-weight:700;font-size:.92rem;transition:background .15s,transform .15s}
+.btn-primary{background:var(--sage);color:#fff}
+.btn-primary:hover{background:var(--sage-dark)}
+.btn-ghost{background:var(--surface);border-color:var(--border);color:var(--text)}
+.btn-ghost:hover{border-color:var(--sage);background:var(--sage-soft)}
+.btn-ghost.active{background:var(--sage);color:#fff;border-color:var(--sage)}
 
-    header {
-      margin-bottom: 22px;
-    }
-    .logo {
-      font-size: 2.1rem;
-      font-weight: 900;
-      color: var(--accent-strong);
-      margin: 0 0 6px;
-      letter-spacing: -0.04em;
-    }
-    .subtitle {
-      font-size: 0.9rem;
-      color: var(--text-muted);
-      letter-spacing: 0.02em;
-    }
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.selects{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.selects select{padding:11px 12px;border:1px solid var(--border);border-radius:var(--radius);
+  background:var(--surface);font-size:.92rem;color:var(--text);width:100%}
 
-    .search-box {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-    .search-box input {
-      flex: 1;
-      padding: 13px 14px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--surface);
-      font-size: 1rem;
-      outline: none;
-      transition: all 0.2s ease;
-      box-shadow: var(--shadow-sm);
-    }
-    .search-box input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 4px rgba(212,162,93,0.12);
-    }
-    .search-box button {
-      padding: 13px 18px;
-      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
-      color: white;
-      border: none;
-      border-radius: 12px;
-      font-weight: 800;
-      cursor: pointer;
-      font-size: 0.9rem;
-      box-shadow: 0 10px 20px rgba(212,162,93,0.22);
-      transition: all 0.2s ease;
-    }
-    .search-box button:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 12px 22px rgba(212,162,93,0.28);
-    }
+/* Township chips */
+.filters-scroll{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 6px;scrollbar-width:none}
+.filters-scroll::-webkit-scrollbar{display:none}
+.filter-chip{white-space:nowrap;padding:8px 14px;border:1px solid var(--border);border-radius:999px;
+  background:var(--surface);cursor:pointer;font-size:.88rem;font-weight:600;color:var(--text)}
+.filter-chip .n{color:var(--muted);font-weight:400;font-size:.8rem}
+.filter-chip:hover{border-color:var(--sage)}
+.filter-chip.active{background:var(--sage);border-color:var(--sage);color:#fff}
+.filter-chip.active .n{color:#D8E2D5}
 
-    .actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-    .action-btn {
-      padding: 11px 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 700;
-      text-align: center;
-      transition: all 0.2s ease;
-      color: var(--text);
-      box-shadow: var(--shadow-sm);
-    }
-    .action-btn:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      transform: translateY(-1px);
-    }
-    .action-btn.active {
-      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
-      color: white;
-      border-color: transparent;
-      box-shadow: 0 10px 18px rgba(212,162,93,0.2);
-    }
+/* Results */
+.results-header{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  margin:10px 0 14px;padding-bottom:10px;border-bottom:2px solid var(--border)}
+.result-count{font-weight:800;color:var(--sage-dark)}
+#status{font-size:.8rem;color:var(--muted);text-align:right}
+.clear-all{display:none;border:none;background:none;color:var(--sage);font-weight:700;cursor:pointer;
+  font-size:.88rem;text-decoration:underline;padding:4px}
+.clear-all.show{display:inline-block}
 
-    .filters-scroll {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 8px;
-      margin-bottom: 14px;
-      scrollbar-width: none;
-    }
-    .filters-scroll::-webkit-scrollbar { display: none; }
-    .filter-chip {
-      white-space: nowrap;
-      padding: 8px 12px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      background: var(--surface);
-      cursor: pointer;
-      font-size: 0.82rem;
-      font-weight: 600;
-      transition: all 0.2s ease;
-      color: var(--text);
-    }
-    .filter-chip:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-    .filter-chip.active {
-      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
-      border-color: transparent;
-      color: white;
-      box-shadow: 0 8px 18px rgba(212,162,93,0.18);
-    }
+.cards{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:700px){.cards{grid-template-columns:1fr 1fr}}
+@media(min-width:1020px){.cards{grid-template-columns:1fr 1fr 1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;
+  box-shadow:var(--shadow-sm);display:flex;flex-direction:column}
+.card:hover{box-shadow:var(--shadow);border-color:var(--sage)}
+.card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.card-title{font-weight:800;font-size:1.02rem;line-height:1.4}
+.fav-btn{font-size:1.25rem;cursor:pointer;border:none;background:transparent;color:#C4CCC0;padding:2px 4px;line-height:1}
+.fav-btn.active{color:var(--clay)}
+.card-meta{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.meta-tag{background:var(--sage-soft);color:var(--sage-dark);padding:3px 9px;border-radius:8px;
+  font-size:.76rem;font-weight:700}
+.meta-tag.verified{background:#EAF0E4;color:var(--sage-dark)}
+.meta-tag.dist{background:var(--slate);color:#fff}
+.card-address{font-size:.94rem;margin-bottom:6px}
+.card-phone{font-size:.92rem;margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card-phone a{color:var(--sage-dark);text-decoration:none;font-weight:700}
+.copy-btn{border:1px solid var(--border);background:var(--surface-2);border-radius:8px;cursor:pointer;
+  font-size:.78rem;padding:3px 10px;color:var(--sage-dark);font-weight:600}
+.copy-btn:hover{border-color:var(--sage)}
+.card-hours{font-size:.88rem;color:var(--muted);margin-bottom:6px}
+.card-hours .open{color:var(--sage-dark);font-weight:700}
+.card-hours .closed{color:#A05A4A;font-weight:700}
+.card-actions{display:flex;gap:8px;margin-top:auto;padding-top:10px}
+.card-link{flex:1;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+  text-decoration:none;text-align:center;font-size:.85rem;font-weight:700;cursor:pointer;color:var(--text)}
+.card-link:hover{border-color:var(--sage);background:var(--sage-soft);color:var(--sage-dark)}
+.card-link.main{background:var(--sage);color:#fff;border-color:var(--sage)}
+.card-link.main:hover{background:var(--sage-dark);color:#fff}
 
-    #status {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      text-align: right;
-    }
-    .empty small {
-      display: inline-block;
-      margin-top: 8px;
-      line-height: 1.6;
-    }
+.empty{text-align:center;padding:52px 18px;color:var(--muted);background:var(--surface);
+  border:1px dashed var(--border);border-radius:16px;grid-column:1/-1}
+.empty-icon{font-size:2.4rem;margin-bottom:10px}
+.empty .btn{margin-top:14px}
+footer{margin-top:36px;color:var(--muted);font-size:.84rem;text-align:center;line-height:1.7}
 
-    .results-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      padding-bottom: 10px;
-      border-bottom: 2px solid var(--border);
-    }
-    .result-count {
-      font-weight: 800;
-      color: var(--accent-strong);
-    }
+/* Dialog */
+dialog{border:none;border-radius:16px;width:min(92vw,500px);padding:22px;background:var(--surface);color:var(--text)}
+dialog::backdrop{background:rgba(43,47,44,.45)}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.modal-header h2{margin:0;font-size:1.15rem;color:var(--sage-dark)}
+.close-btn{background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--muted)}
+.form-group{display:grid;gap:6px;margin-bottom:12px}
+.form-group label{font-size:.85rem;font-weight:700}
+.form-group input,.form-group select{padding:11px 12px;border:1px solid var(--border);border-radius:10px;
+  font-size:.96rem;background:var(--surface);color:var(--text)}
+.modal-footer{display:flex;gap:8px;margin-top:16px}
+.modal-footer .btn{flex:1}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--slate);color:#fff;
+  padding:12px 18px;border-radius:10px;font-size:.92rem;max-width:88vw;z-index:60;box-shadow:var(--shadow)}
 
-    .cards {
-      display: grid;
-      gap: 14px;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: var(--shadow-sm);
-      transition: all 0.2s ease;
-    }
-    .card:hover {
-      box-shadow: var(--shadow);
-      border-color: rgba(212,162,93,0.55);
-      transform: translateY(-1px);
-      background: var(--surface-2);
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-    .card-title {
-      font-weight: 800;
-      font-size: 1rem;
-      color: var(--text);
-    }
-    .card-badge {
-      font-size: 1.18rem;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      border: none;
-      background: transparent;
-      color: #b8a388;
-    }
-    .card-badge.active {
-      color: #e7b658;
-      transform: scale(1.15);
-    }
-
-    .card-meta {
-      display: flex;
-      gap: 6px;
-      font-size: 0.73rem;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      flex-wrap: wrap;
-    }
-    .meta-tag {
-      background: var(--accent-soft);
-      color: var(--accent-strong);
-      padding: 4px 7px;
-      border-radius: 8px;
-      font-weight: 700;
-    }
-
-    .card-address {
-      font-size: 0.92rem;
-      color: var(--text);
-      margin-bottom: 8px;
-      line-height: 1.55;
-    }
-    .card-phone {
-      font-size: 0.9rem;
-      margin-bottom: 10px;
-      color: var(--text);
-    }
-    .card-phone a {
-      color: var(--accent-strong);
-      text-decoration: none;
-      font-weight: 700;
-    }
-    .card-distance {
-      font-size: 0.8rem;
-      color: var(--accent-strong);
-      font-weight: 800;
-      margin-bottom: 10px;
-    }
-
-    .card-actions {
-      display: flex;
-      gap: 8px;
-    }
-    .card-link {
-      flex: 1;
-      padding: 9px 10px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--surface);
-      text-decoration: none;
-      text-align: center;
-      font-size: 0.8rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      color: var(--text);
-    }
-    .card-link:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent-strong);
-    }
-
-    .empty {
-      text-align: center;
-      padding: 52px 16px 18px;
-      color: var(--text-muted);
-      background: rgba(255,255,255,0.4);
-      border: 1px dashed var(--border);
-      border-radius: 16px;
-    }
-    .empty-icon {
-      font-size: 3rem;
-      margin-bottom: 12px;
-    }
-
-    dialog {
-      border: none;
-      border-radius: 16px;
-      width: min(90vw, 500px);
-      padding: 22px;
-      background: var(--surface);
-      box-shadow: 0 22px 60px rgba(45,36,29,.14);
-    }
-    dialog::backdrop {
-      background: rgba(45,36,29,.4);
-    }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-    }
-    .modal-header h2 {
-      margin: 0;
-      font-size: 1.2rem;
-      color: var(--accent-strong);
-    }
-    .close-btn {
-      background: none;
-      border: none;
-      font-size: 1.4rem;
-      cursor: pointer;
-      color: var(--text-muted);
-    }
-
-    .form-group {
-      display: grid;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .form-group label {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .form-group input,
-    .form-group select {
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-size: 0.95rem;
-      font-family: inherit;
-      background: var(--surface);
-      color: var(--text);
-    }
-    .form-group input:focus,
-    .form-group select:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 4px rgba(212,162,93,0.12);
-    }
-
-    .modal-footer {
-      display: flex;
-      gap: 8px;
-      margin-top: 16px;
-    }
-    .btn-primary {
-      flex: 1;
-      padding: 12px;
-      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
-      color: white;
-      border: none;
-      border-radius: 10px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .btn-primary:hover {
-      transform: translateY(-1px);
-    }
-    .btn-secondary {
-      flex: 1;
-      padding: 12px;
-      background: var(--accent-soft);
-      color: var(--accent-strong);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .btn-secondary:hover {
-      border-color: var(--accent);
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(45,36,29,0.94);
-      color: white;
-      padding: 12px 16px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      max-width: 85vw;
-      z-index: 50;
-      box-shadow: var(--shadow);
-    }
-
-    @media (max-width: 480px) {
-      .container { padding: 12px 12px 46px; }
-      .logo { font-size: 1.7rem; }
-      .search-box { flex-direction: column; }
-      .actions { grid-template-columns: 1fr 1fr; }
-      dialog { width: 95vw; padding: 16px; }
-    }
-  </style>
+@media(max-width:560px){
+  .container{padding:18px 12px 48px}
+  .logo{font-size:1.65rem}
+  .controls{grid-template-columns:1fr 1fr 1fr}
+  .controls .btn{padding:11px 4px;font-size:.84rem}
+  .search-box .btn-primary{display:none}
+}
+</style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="logo">🏪 Mandalay Minimart</div>
-      <div class="subtitle">မန္တလေးမြို့အတွင်း Mini Market / Minimart ရှာဖွေပါ</div>
-    </header>
+<div class="container">
+  <header>
+    <div class="eyebrow">Mandalay · Minimart Finder</div>
+    <h1 class="logo">Mandalay Minimart</h1>
+    <p class="subtitle">မန္တလေးမြို့အတွင်း Mini Market / Minimart ရှာဖွေပါ — လမ်း၊ မြို့နယ်၊ ဆိုင်နာမည်နဲ့ ရှာလို့ရတယ်</p>
+    <div class="stats" id="stats" aria-live="polite"></div>
+  </header>
 
+  <div class="toolbar">
     <div class="search-box">
-      <input id="search" type="search" placeholder="လမ်း / နံပါတ် / မြို့နယ် ရိုက်ပါ" aria-label="Search">
-      <button type="button" id="searchBtn">ရှာမည်</button>
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="လမ်း / နံပါတ် / မြို့နယ် / ဆိုင်နာမည် ရိုက်ပါ" aria-label="ဆိုင်ရှာရန်" autocomplete="off">
+        <button type="button" class="clear-q" id="clearQ" aria-label="ရှာထားတာ ဖျက်ရန်">✕</button>
+      </div>
+      <button type="button" class="btn btn-primary" id="searchBtn">ရှာမည်</button>
     </div>
-
-    <div class="actions">
-      <button type="button" class="action-btn" id="locBtn">📍 အနီးဆုံး</button>
-      <button type="button" class="action-btn" id="favBtn">⭐ အကြိုက်ဆုံး</button>
-      <button type="button" class="action-btn" id="addBtn">➕ ထည့်သည်</button>
+    <div class="controls">
+      <button type="button" class="btn btn-ghost" id="locBtn">📍 အနီးဆုံး</button>
+      <button type="button" class="btn btn-ghost" id="favBtn" aria-pressed="false">★ အကြိုက်ဆုံး</button>
+      <button type="button" class="btn btn-ghost" id="addBtn">＋ ဆိုင်ထည့်</button>
     </div>
-
-    <div class="filters-scroll" id="brands"></div>
-    <div class="filters-scroll" id="towns"></div>
-
-    <div class="results-header">
-      <span class="result-count" id="count">ဒေတာဖတ်နေသည်…</span>
-      <span class="subtitle" id="status" aria-live="polite">Mandalay only</span>
+    <div class="selects">
+      <select id="brandSel" aria-label="ဆိုင်အမျိုးအစား ရွေးရန်"></select>
+      <select id="sortSel" aria-label="အစီအစဉ် ရွေးရန်">
+        <option value="default">အစီအစဉ် — ပုံမှန်</option>
+        <option value="name">နာမည် A–Z</option>
+        <option value="town">မြို့နယ်အလိုက်</option>
+        <option value="phone">ဖုန်းရှိတာ အရင်</option>
+        <option value="near">အနီးဆုံး အရင် (GPS လို)</option>
+      </select>
     </div>
-
-    <section class="cards" id="cards"></section>
   </div>
 
-  <dialog id="modal">
-    <div class="modal-header">
-      <h2>ဆိုင်အသစ်ထည့်ရန်</h2>
-      <button type="button" class="close-btn" id="closeBtn">✕</button>
+  <div class="filters-scroll" id="towns" role="group" aria-label="မြို့နယ် စစ်ရန်"></div>
+
+  <div class="results-header">
+    <span><span class="result-count" id="count">ဒေတာဖတ်နေသည်…</span>
+    <button type="button" class="clear-all" id="clearAll">စစ်ထားတာ အကုန်ဖျက်</button></span>
+    <span id="status" aria-live="polite"></span>
+  </div>
+
+  <section class="cards" id="cards"></section>
+
+  <footer id="foot"></footer>
+</div>
+
+<dialog id="modal">
+  <div class="modal-header">
+    <h2>ဆိုင်အသစ်ထည့်ရန်</h2>
+    <button type="button" class="close-btn" id="closeBtn" aria-label="ပိတ်ရန်">✕</button>
+  </div>
+  <form id="addForm">
+    <div class="form-group"><label for="fBrand">ဆိုင်အမျိုးအစား</label><select id="fBrand" required></select></div>
+    <div class="form-group"><label for="fName">ဆိုင်အမည်</label><input id="fName" type="text" placeholder="CoCo Branch 1" required></div>
+    <div class="form-group"><label for="fAddr">လိပ်စာ / လမ်းနာမည်</label><input id="fAddr" type="text" placeholder="(84) လမ်း၊ (30x77)" required></div>
+    <div class="form-group"><label for="fTown">မြို့နယ်</label><input id="fTown" type="text" placeholder="ချမ်းအေးသာစံ" required></div>
+    <div class="form-group"><label for="fPhone">ဖုန်း</label><input id="fPhone" type="tel" placeholder="09-xxxxxxxxx"></div>
+    <div class="form-group"><button type="button" class="card-link" id="fGps">📍 တည်နေရာယူမည်</button></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" id="cancelBtn">မထည့်ပါ</button>
+      <button type="submit" class="btn btn-primary">ထည့်မည်</button>
     </div>
-    <form id="addForm">
-      <div class="form-group">
-        <label>ဆိုင်အမျိုးအစား</label>
-        <select id="fBrand" required>
-          <option value="CoCo">CoCo</option>
-          <option value="G&G">G&G</option>
-          <option value="Lar Lar">Lar Lar</option>
-          <option value="Other">အခြား</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>ဆိုင်အမည်</label>
-        <input id="fName" type="text" placeholder="CoCo Branch 1" required>
-      </div>
-      <div class="form-group">
-        <label>လိပ်စာ / လမ်းနာမည်</label>
-        <input id="fAddr" type="text" placeholder="(84) လမ်း၊ (30x77)" required>
-      </div>
-      <div class="form-group">
-        <label>မြို့နယ်</label>
-        <input id="fTown" type="text" placeholder="ချမ်းအေးသာစံ" required>
-      </div>
-      <div class="form-group">
-        <label>ဖုန်း</label>
-        <input id="fPhone" type="tel" placeholder="09-xxxxxxxxx">
-      </div>
-      <div class="form-group">
-        <button type="button" class="card-link" id="fGps">📍 တည်နေရာယူမည်</button>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn-secondary" id="cancelBtn">မထည့်ပါ</button>
-        <button type="submit" class="btn-primary">ထည့်မည်</button>
-      </div>
-    </form>
-  </dialog>
+  </form>
+</dialog>
 
-  <script>
-    function getBrands() {
-      const brands = [...new Set(state.shops.concat(state.mine)
-        .filter(s => s.city_mm === 'မန္တလေး')
-        .map(s => s.brand_name || s.name)
-        .filter(Boolean))].sort((a,b) => String(a).localeCompare(String(b), 'my'));
-      return [['all', 'အားလုံး'], ...brands.map(b => [b, b])];
-    }
+<script>
+const state={shops:[],mine:[],brand:'all',town:'all',query:'',favOnly:false,pos:null,sort:'default',favs:new Set(),meta:null};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>{const d=document.createElement('div');d.textContent=s??'';return d.innerHTML};
+const escA=s=>esc(s).replace(/"/g,'&quot;');
+const brandKey=s=>String(s.brand_name||s.name||'').trim().toLowerCase();
+const brandLabel=k=>k==='g&g'?'G&G':k==='abc'?'ABC':null;
 
-    function refreshBrandOptions() {
-      const brands = getBrands().filter(([v]) => v !== 'all').map(([v,l]) => v);
-      $('#fBrand').innerHTML = brands.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('')
-        + '<option value="Other">အခြား</option>';
-    }
+function norm(str){
+  const mm='၀၁၂၃၄၅၆၇၈၉';
+  return String(str||'').toLowerCase()
+    .replace(/[၀-၉]/g,c=>mm.indexOf(c))
+    .replace(/[×✕*]/g,'x').replace(/\s*x\s*/g,'x')
+    .replace(/\s+/g,' ').trim();
+}
+function toast(msg){
+  const el=document.createElement('div');el.className='toast';el.textContent=msg;
+  document.body.appendChild(el);setTimeout(()=>el.remove(),2400);
+}
+function distKm(a,b,c,d){
+  const R=6371,dLat=(c-a)*Math.PI/180,dLon=(d-b)*Math.PI/180;
+  const x=Math.sin(dLat/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+const fmtDist=km=>km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km';
+function mapsUrl(s){
+  if(s.lat&&s.lng)return `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
+  return 'https://www.google.com/maps/search/?api=1&query='+
+    encodeURIComponent((s.address_mm||s.name||'')+' မန္တလေး');
+}
+function save(){
+  try{localStorage.setItem('favs',JSON.stringify([...state.favs]))}catch(e){}
+  try{localStorage.setItem('mine',JSON.stringify(state.mine))}catch(e){}
+}
+function readStore(k,f){try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}}
+const all=()=>state.shops.concat(state.mine);
 
-    const state = {
-      shops: [],
-      mine: [],
-      brand: 'all',
-      town: 'all',
-      query: '',
-      favOnly: false,
-      pos: null,
-      favs: new Set()
-    };
+function brandOptions(){
+  const counts=new Map();
+  all().forEach(s=>{const k=brandKey(s);if(k)counts.set(k,(counts.get(k)||0)+1)});
+  return [...counts.entries()]
+    .map(([k,n])=>({key:k,n,label:brandLabel(k)||all().find(s=>brandKey(s)===k).brand_name||k}))
+    .sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label));
+}
+function townOptions(){
+  const counts=new Map();
+  all().forEach(s=>{const t=(s.township_mm||'').trim();if(t)counts.set(t,(counts.get(t)||0)+1)});
+  return [...counts.entries()].map(([t,n])=>({t,n})).sort((a,b)=>b.n-a.n);
+}
+function hoursHtml(s){
+  if(!s.hours)return'';
+  const m=String(s.hours).match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+  let badge='';
+  if(m){
+    const now=new Date(),mins=now.getHours()*60+now.getMinutes();
+    const open=+m[1]*60+ +m[2],close=+m[3]*60+ +m[4];
+    const isOpen=close>open?(mins>=open&&mins<close):(mins>=open||mins<close);
+    badge=isOpen?' <span class="open">● ဖွင့်ထားတယ်</span>':' <span class="closed">● ပိတ်ထားတယ်</span>';
+  }
+  return `<div class="card-hours">🕐 ${esc(s.hours)}${badge}</div>`;
+}
+const filtersActive=()=>state.query||state.brand!=='all'||state.town!=='all'||state.favOnly;
 
-    const $ = (sel) => document.querySelector(sel);
-    const $$ = (sel) => [...document.querySelectorAll(sel)];
+function render(){
+  const q=norm(state.query).split(' ').filter(Boolean);
+  let rows=all().filter(s=>{
+    const hay=norm([s.brand_name,s.name,s.branch,s.address_mm,s.township_mm,s.phone].join(' '));
+    return (state.brand==='all'||brandKey(s)===state.brand)&&
+      (state.town==='all'||s.township_mm===state.town)&&
+      s.city_mm==='မန္တလေး'&&
+      (s.category?s.category==='mini_market':true)&&
+      (s.status?s.status==='active':true)&&
+      (!state.favOnly||state.favs.has(s.id))&&
+      q.every(t=>hay.includes(t));
+  });
+  rows=rows.map(s=>({...s,_d:(state.pos&&s.lat&&s.lng)?distKm(state.pos.lat,state.pos.lng,s.lat,s.lng):null}));
+  if(state.sort==='name')rows.sort((a,b)=>String(a.brand_name||a.name).localeCompare(String(b.brand_name||b.name),'my'));
+  else if(state.sort==='town')rows.sort((a,b)=>String(a.township_mm).localeCompare(String(b.township_mm),'my'));
+  else if(state.sort==='phone')rows.sort((a,b)=>(b.phone?1:0)-(a.phone?1:0));
+  else if(state.sort==='near'||state.pos)rows.sort((a,b)=>(a._d??1e9)-(b._d??1e9));
 
-    function esc(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
-    }
+  const total=all().length;
+  $('#count').textContent=rows.length===total?`${total} ဆိုင်`:`${total} ဆိုင်ထဲမှ ${rows.length} ဆိုင်`;
+  $('#clearAll').classList.toggle('show',!!filtersActive());
+  $('#clearQ').classList.toggle('show',!!state.query);
 
-    function norm(str) {
-      const mm = '၀၁၂၃၄၅၆၇၈၉';
-      return String(str || '')
-        .toLowerCase()
-        .replace(/[၀-၉]/g, c => mm.indexOf(c))
-        .replace(/[×✕*]/g, 'x')
-        .replace(/\s*x\s*/g, 'x')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
+  $('#cards').innerHTML=!rows.length
+    ?`<div class="empty"><div class="empty-icon">🔍</div><strong>ရှာလိုတဲ့ဆိုင် မတွေ့ပါ</strong><br>
+      စာလုံးပေါင်း စစ်ကြည့်ပါ၊ ဒါမှမဟုတ် စစ်ထားတာတွေ ဖျက်ပြီး ပြန်ရှာပါ။<br>
+      <button type="button" class="btn btn-primary" id="emptyClear">စစ်ထားတာ အကုန်ဖျက်</button></div>`
+    :rows.map((s,i)=>{
+      const isFav=state.favs.has(s.id);
+      const title=[brandLabel(brandKey(s))||s.brand_name||'Minimart',s.branch].filter(Boolean).join(' ');
+      return `<article class="card">
+        <div class="card-header">
+          <div class="card-title">${esc(title)}</div>
+          <button type="button" class="fav-btn ${isFav?'active':''}" data-fav="${escA(s.id)}"
+            aria-label="အကြိုက်ဆုံး ${isFav?'ဖယ်ရန်':'ထည့်ရန်'}" aria-pressed="${isFav}">★</button>
+        </div>
+        <div class="card-meta">
+          <span class="meta-tag">${esc(s.township_mm||'မန္တလေး')}</span>
+          ${s.confidence==='verified'?'<span class="meta-tag verified">✓ စစ်ဆေးပြီး</span>':''}
+          ${Number.isFinite(s._d)?`<span class="meta-tag dist">📍 ${fmtDist(s._d)}</span>`:''}
+        </div>
+        <div class="card-address">${esc(s.address_mm||s.name||'လိပ်စာမရှိ')}</div>
+        ${hoursHtml(s)}
+        ${s.phone?`<div class="card-phone">☎ <a href="tel:${escA(String(s.phone).replace(/[^0-9+]/g,''))}">${esc(s.phone)}</a>
+          <button type="button" class="copy-btn" data-copy="${escA(s.phone)}">ကူးယူ</button></div>`:''}
+        <div class="card-actions">
+          <a class="card-link main" target="_blank" rel="noopener" href="${mapsUrl(s)}">Maps ဖွင့်</a>
+          ${s.foodpanda_url?`<a class="card-link" target="_blank" rel="noopener" href="${escA(s.foodpanda_url)}">Food</a>`:''}
+          <button class="card-link" type="button" data-share="${i}">မျှဝေ</button>
+        </div>
+      </article>`;
+    }).join('');
 
-    function toast(msg) {
-      const el = document.createElement('div');
-      el.className = 'toast';
-      el.textContent = msg;
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 2400);
-    }
+  const ec=$('#emptyClear'); if(ec)ec.onclick=clearFilters;
+  $$('[data-fav]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.fav;
+    state.favs.has(id)?state.favs.delete(id):state.favs.add(id);
+    save();render();
+  });
+  $$('[data-copy]').forEach(b=>b.onclick=()=>{
+    const done=()=>toast('ဖုန်းနံပါတ် ကူးပြီးပြီ');
+    if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(done).catch(()=>toast(b.dataset.copy));
+    else toast(b.dataset.copy);
+  });
+  $$('[data-share]').forEach(b=>b.onclick=()=>{
+    const s=rows[+b.dataset.share];
+    const txt=`${s.brand_name||''} ${s.branch||''}\n${s.address_mm||''}\n${s.phone||''}\n${mapsUrl(s)}`;
+    if(navigator.share)navigator.share({text:txt}).catch(()=>{});
+    else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('ကူးပြီးပြီ'));
+  });
 
-    function dist(lat1, lon1, lat2, lon2) {
-      const R = 6371;
-      const dLat = ((lat2 - lat1) * Math.PI) / 180;
-      const dLon = ((lon2 - lon1) * Math.PI) / 180;
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
-      return 2 * R * Math.asin(Math.sqrt(a));
-    }
-
-    function mapsUrl(shop) {
-      if (shop.lat && shop.lng) return `https://www.google.com/maps/search/?api=1&query=${shop.lat},${shop.lng}`;
-      const cityHint = 'မန္တလေး';
-      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.address_mm || shop.name || '')} ${encodeURIComponent(cityHint)}`;
-    }
-
-    function save() {
-      try { localStorage.setItem('favs', JSON.stringify([...state.favs])); } catch (e) {}
-      try { localStorage.setItem('mine', JSON.stringify(state.mine)); } catch (e) {}
-    }
-
-    function render() {
-      const q = norm(state.query).split(' ').filter(Boolean);
-      let rows = state.shops.concat(state.mine).filter(s => {
-        const hay = norm([s.brand_name, s.name, s.branch, s.address_mm, s.township_mm, s.phone].join(' '));
-        return (state.brand === 'all' || s.brand_name === state.brand) &&
-               (state.town === 'all' || s.township_mm === state.town) &&
-               s.city_mm === 'မန္တလေး' &&
-               (s.category ? s.category === 'mini_market' : true) &&
-               (s.status ? s.status === 'active' : true) &&
-               (!state.favOnly || state.favs.has(s.id)) &&
-               q.every(t => hay.includes(t));
-      });
-
-      if (state.pos) {
-        rows = rows.map(s => ({ ...s, _d: s.lat && s.lng ? dist(state.pos.lat, state.pos.lng, s.lat, s.lng) : null }))
-          .sort((a, b) => (a._d ?? 999) - (b._d ?? 999));
-      }
-
-      $('#count').textContent = `${rows.length} ဆိုင်`;
-
-      $('#cards').innerHTML = !rows.length ? '<div class="empty"><div class="empty-icon">🔍</div>ရှာလိုတဲ့ ဆိုင်မမတွေ့ပါ</div>'
-        : rows.map((s, i) => {
-          const isFav = state.favs.has(s.id);
-          const distText = Number.isFinite(s._d) ? `<div class="card-distance">📍 ${s._d.toFixed(1)} km</div>` : '';
-          return `
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title">${esc(s.brand_name || 'Minimart')} ${esc(s.branch || '')}</div>
-                <button class="card-badge ${isFav ? 'active' : ''}" data-fav="${esc(s.id)}">★</button>
-              </div>
-              <div class="card-meta">
-                <span class="meta-tag">${esc(s.township_mm || 'မန္တလေး')}</span>
-              </div>
-              <div class="card-address">${esc(s.address_mm || s.name || 'လိပ်စာမရှိ')}</div>
-              ${s.phone ? `<div class="card-phone">☎ <a href="tel:${encodeURIComponent(s.phone)}">${esc(s.phone)}</a></div>` : ''}
-              ${distText}
-              <div class="card-actions">
-                <a class="card-link" target="_blank" rel="noopener" href="${mapsUrl(s)}">Maps</a>
-                ${s.foodpanda_url ? `<a class="card-link" target="_blank" rel="noopener" href="${s.foodpanda_url}">Food</a>` : ''}
-                <button class="card-link" type="button" data-share="${i}">Share</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-      $$('[data-fav]').forEach(b => {
-        b.onclick = () => {
-          const id = b.dataset.fav;
-          state.favs.has(id) ? state.favs.delete(id) : state.favs.add(id);
-          save();
-          render();
-        };
-      });
-
-      $$('[data-share]').forEach(b => {
-        b.onclick = () => {
-          const s = rows[+b.dataset.share];
-          const txt = `${s.brand_name} ${s.branch || ''}\n${s.address_mm || ''}\n${s.phone || ''}\n${mapsUrl(s)}`;
-          navigator.share ? navigator.share({ text: txt }) : navigator.clipboard?.writeText(txt).then(() => toast('Copied'));
-        };
-      });
-
-      $('#brands').innerHTML = getBrands().map(([v, l]) => `
-        <button class="filter-chip ${state.brand === v ? 'active' : ''}" data-brand="${v}">${esc(l)}</button>
-      `).join('');
-      $$('#brands [data-brand]').forEach(b => { b.onclick = () => { state.brand = b.dataset.brand; render(); }; });
-
-      const towns = [...new Set(state.shops.concat(state.mine).filter(s => s.city_mm === 'မန္တလေး').map(s => s.township_mm).filter(Boolean))].sort();
-      $('#towns').innerHTML = [['all', 'မြို့နယ်အားလုံး'], ...towns.map(t => [t, t])]
-        .map(([v, l]) => `<button class="filter-chip ${state.town === v ? 'active' : ''}" data-town="${v}">${esc(l)}</button>`).join('');
-      $$('#towns [data-town]').forEach(b => { b.onclick = () => { state.town = b.dataset.town; render(); }; });
-    }
-
-    function readStore(key, fallback) {
-      try {
-        const value = JSON.parse(localStorage.getItem(key) || 'null');
-        return value ?? fallback;
-      } catch (e) {
-        return fallback;
-      }
-    }
-
-    function loadData() {
-      $('#status').textContent = 'ဒေတာဖတ်နေသည်…';
-      fetch('./shops.json', { cache: 'no-store' })
-        .then(r => {
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          return r.json();
-        })
-        .then(d => {
-          if (!d || !Array.isArray(d.shops)) throw new Error('Invalid dataset');
-          state.shops = d.shops.filter(s =>
-            s &&
-            s.city_mm === 'မန္တလေး' &&
-            s.category === 'mini_market' &&
-            s.status === 'active'
-          );
-          state.mine = readStore('mine', []).filter(s => s && s.city_mm === 'မန္တလေး');
-          refreshBrandOptions();
-          const validIds = new Set(state.shops.map(s => s.id).concat(state.mine.map(s => s.id)));
-          state.favs = new Set(readStore('favs', []).filter(id => validIds.has(id)));
-          $('#status').textContent = `${state.shops.length} Mandalay listings`;
-          render();
-        })
-        .catch((err) => {
-          state.shops = [];
-          state.mine = readStore('mine', []).filter(s => s && s.city_mm === 'မန္တလေး');
-          refreshBrandOptions();
-          $('#count').textContent = 'ဒေတာ မရနိုင်သေးပါ';
-          $('#status').textContent = 'shops.json မတွေ့ပါ';
-          $('#cards').innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><strong>ဒေတာဖတ်မရပါ</strong><br><small>GitHub repository root ထဲမှာ index.html နဲ့ shops.json နှစ်ခုလုံးရှိကြောင်း စစ်ပါ။</small></div>';
-          console.error('Mandalay dataset load failed:', err);
-        });
-    }
-
-    $('#search').addEventListener('input', (e) => { state.query = e.target.value; render(); });
-    $('#searchBtn').addEventListener('click', () => render());
-
-    $('#locBtn').addEventListener('click', () => {
-      if (!navigator.geolocation) return toast('GPS မရနိုင်');
-      toast('တည်နေရာယူနေသည်…');
-      navigator.geolocation.getCurrentPosition(
-        (p) => { state.pos = { lat: p.coords.latitude, lng: p.coords.longitude }; toast('ရပြီ'); render(); },
-        () => toast('တည်နေရာ ရယူမရခဲ့')
-      );
+  const brands=brandOptions();
+  $('#brandSel').innerHTML=`<option value="all">ဆိုင်အမျိုးအစား အားလုံး (${brands.length})</option>`+
+    brands.map(b=>`<option value="${escA(b.key)}" ${state.brand===b.key?'selected':''}>${esc(b.label)} (${b.n})</option>`).join('');
+  const towns=townOptions();
+  $('#towns').innerHTML=[{t:'all',n:total},...towns].map(({t,n})=>
+    `<button type="button" class="filter-chip ${state.town===t?'active':''}" data-town="${escA(t)}">
+      ${t==='all'?'မြို့နယ်အားလုံး':esc(t)} <span class="n">${n}</span></button>`).join('');
+  $$('#towns [data-town]').forEach(b=>b.onclick=()=>{state.town=b.dataset.town;render()});
+}
+function clearFilters(){
+  state.query='';state.brand='all';state.town='all';state.favOnly=false;
+  $('#search').value='';$('#favBtn').classList.remove('active');$('#favBtn').setAttribute('aria-pressed','false');
+  render();
+}
+function renderStats(){
+  const shops=state.shops;
+  const towns=new Set(shops.map(s=>s.township_mm).filter(t=>t&&t!=='မန္တလေး'));
+  const phones=shops.filter(s=>s.phone).length;
+  $('#stats').innerHTML=
+    `<span class="stat"><b>${shops.length}</b> ဆိုင်</span>
+     <span class="stat"><b>${towns.size}</b> မြို့နယ်</span>
+     <span class="stat"><b>${phones}</b> ဆိုင် ဖုန်းရှိ</span>`;
+  $('#foot').innerHTML=`ဒေတာ နောက်ဆုံးပြင်ဆင် — ${esc(state.meta?.updated||'')}<br>
+    ဆိုင်ဖွင့်/ပိတ် အချိန်နဲ့ လိပ်စာတွေက ပြောင်းနိုင်တာမို့ မသွားခင် ဖုန်းဆက်စစ်တာ ကောင်းပါတယ်။`;
+}
+function refreshBrandForm(){
+  $('#fBrand').innerHTML=brandOptions().map(b=>`<option value="${escA(b.label)}">${esc(b.label)}</option>`).join('')
+    +'<option value="Other">အခြား</option>';
+}
+function loadData(){
+  $('#status').textContent='ဒေတာဖတ်နေသည်…';
+  fetch('./shops.json',{cache:'no-store'})
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+    .then(d=>{
+      if(!d||!Array.isArray(d.shops))throw new Error('Invalid dataset');
+      state.meta=d.meta||null;
+      state.shops=d.shops.filter(s=>s&&s.city_mm==='မန္တလေး'&&s.category==='mini_market'&&s.status==='active');
+      state.mine=readStore('mine',[]).filter(s=>s&&s.city_mm==='မန္တလေး');
+      const valid=new Set(all().map(s=>s.id));
+      state.favs=new Set(readStore('favs',[]).filter(id=>valid.has(id)));
+      $('#status').textContent='မန္တလေးမြို့တွင်းသာ';
+      refreshBrandForm();renderStats();render();
+    })
+    .catch(err=>{
+      state.mine=readStore('mine',[]).filter(s=>s&&s.city_mm==='မန္တလေး');
+      $('#count').textContent='ဒေတာ မရနိုင်သေးပါ';
+      $('#status').textContent='shops.json မတွေ့ပါ';
+      $('#cards').innerHTML='<div class="empty"><div class="empty-icon">⚠️</div><strong>ဒေတာဖတ်မရပါ</strong><br>ခဏနေမှ ပြန်ဖွင့်ကြည့်ပါ။</div>';
+      console.error('Dataset load failed:',err);
     });
+}
 
-    $('#favBtn').addEventListener('click', () => { state.favOnly = !state.favOnly; $('#favBtn').classList.toggle('active', state.favOnly); render(); });
-
-    $('#closeBtn').addEventListener('click', () => $('#modal').close());
-    $('#cancelBtn').addEventListener('click', () => $('#modal').close());
-
-    let fPos = null;
-    $('#addBtn').addEventListener('click', () => {
-      fPos = null;
-      $('#fGps').textContent = '📍 တည်နေရာယူမည်';
-      $('#modal').showModal();
-    });
-
-    $('#fGps').addEventListener('click', () => {
-      if (!navigator.geolocation) return toast('GPS မရ');
-      navigator.geolocation.getCurrentPosition(
-        (p) => { fPos = { lat: p.coords.latitude, lng: p.coords.longitude }; $('#fGps').textContent = '✓ ရပြီ'; },
-        () => toast('တည်နေရာ ရယူမရခဲ့')
-      );
-    });
-
-    $('#addForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      state.mine.push({
-        id: 'my-' + Date.now(),
-        brand_name: $('#fBrand').value,
-        name: $('#fName').value,
-        branch: '',
-        address_mm: $('#fAddr').value.trim(),
-        township_mm: $('#fTown').value.trim(),
-        city_mm: 'မန္တလေး',
-        state_mm: 'မန္တလေးတိုင်းဒေသကြီး',
-        phone: $('#fPhone').value.trim(),
-        category: 'mini_market',
-        status: 'active',
-        source: 'User added',
-        confidence: 'user-added',
-        lat: fPos?.lat,
-        lng: fPos?.lng
-      });
-      save();
-      $('#modal').close();
-      $('#addForm').reset();
-      toast('ထည့်ပြီးပါပြီ');
-      render();
-    });
-
-    loadData();
-  </script>
+$('#search').addEventListener('input',e=>{state.query=e.target.value;render()});
+$('#searchBtn').addEventListener('click',render);
+$('#clearQ').addEventListener('click',()=>{state.query='';$('#search').value='';$('#search').focus();render()});
+$('#clearAll').addEventListener('click',clearFilters);
+$('#brandSel').addEventListener('change',e=>{state.brand=e.target.value;render()});
+$('#sortSel').addEventListener('change',e=>{
+  state.sort=e.target.value;
+  if(state.sort==='near'&&!state.pos)locate();
+  render();
+});
+function locate(){
+  if(!navigator.geolocation)return toast('GPS မရနိုင်');
+  toast('တည်နေရာယူနေသည်…');
+  navigator.geolocation.getCurrentPosition(
+    p=>{state.pos={lat:p.coords.latitude,lng:p.coords.longitude};
+        state.sort='near';$('#sortSel').value='near';
+        $('#locBtn').classList.add('active');toast('အနီးဆုံးကနေ စီထားတယ်');render()},
+    ()=>toast('တည်နေရာ ရယူမရခဲ့'),{timeout:10000});
+}
+$('#locBtn').addEventListener('click',locate);
+$('#favBtn').addEventListener('click',()=>{
+  state.favOnly=!state.favOnly;
+  $('#favBtn').classList.toggle('active',state.favOnly);
+  $('#favBtn').setAttribute('aria-pressed',String(state.favOnly));
+  render();
+});
+$('#closeBtn').addEventListener('click',()=>$('#modal').close());
+$('#cancelBtn').addEventListener('click',()=>$('#modal').close());
+let fPos=null;
+$('#addBtn').addEventListener('click',()=>{fPos=null;$('#fGps').textContent='📍 တည်နေရာယူမည်';$('#modal').showModal()});
+$('#fGps').addEventListener('click',()=>{
+  if(!navigator.geolocation)return toast('GPS မရ');
+  navigator.geolocation.getCurrentPosition(
+    p=>{fPos={lat:p.coords.latitude,lng:p.coords.longitude};$('#fGps').textContent='✓ ရပြီ'},
+    ()=>toast('တည်နေရာ ရယူမရခဲ့'));
+});
+$('#addForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  state.mine.push({
+    id:'my-'+Date.now(),brand_name:$('#fBrand').value,name:$('#fName').value,branch:'',
+    address_mm:$('#fAddr').value.trim(),township_mm:$('#fTown').value.trim(),
+    city_mm:'မန္တလေး',state_mm:'မန္တလေးတိုင်းဒေသကြီး',phone:$('#fPhone').value.trim(),
+    category:'mini_market',status:'active',source:'User added',confidence:'user-added',
+    lat:fPos?.lat,lng:fPos?.lng});
+  save();$('#modal').close();$('#addForm').reset();toast('ထည့်ပြီးပါပြီ');renderStats();render();
+});
+loadData();
+</script>
 </body>
 </html>
