@@ -7,6 +7,9 @@
 <meta name="description" content="Mandalay minimart and convenience store finder — search by road, township or shop name">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Mandalay Minimart Finder</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap" rel="stylesheet">
@@ -116,6 +119,9 @@ header{margin-bottom:20px}
 .card-link.main{background:var(--sage);color:#fff;border-color:var(--sage)}
 .card-link.main:hover{background:var(--sage-dark);color:#fff}
 
+#map{height:460px;border-radius:16px;border:1px solid var(--border);margin-bottom:14px;display:none;z-index:1}
+#map.show{display:block}
+.view-row{display:flex;gap:8px;margin-top:8px}.view-row .btn{flex:1}
 .empty{text-align:center;padding:52px 18px;color:var(--muted);background:var(--surface);
   border:1px dashed var(--border);border-radius:16px;grid-column:1/-1}
 .empty-icon{font-size:2.4rem;margin-bottom:10px}
@@ -176,6 +182,10 @@ dialog::backdrop{background:rgba(43,47,44,.45)}
       <button type="button" class="btn btn-ghost" id="favBtn" aria-pressed="false">★ အကြိုက်ဆုံး</button>
       <button type="button" class="btn btn-ghost" id="addBtn">＋ ဆိုင်ထည့်</button>
     </div>
+    <div class="view-row">
+      <button type="button" class="btn btn-ghost" id="mapBtn" aria-pressed="false">🗺 မြေပုံ</button>
+      <button type="button" class="btn btn-ghost" id="openBtn" aria-pressed="false">● အခု ဖွင့်နေတဲ့ဆိုင်</button>
+    </div>
     <div class="selects">
       <select id="brandSel" aria-label="ဆိုင်အမျိုးအစား ရွေးရန်"></select>
       <select id="sortSel" aria-label="အစီအစဉ် ရွေးရန်">
@@ -196,6 +206,7 @@ dialog::backdrop{background:rgba(43,47,44,.45)}
     <span id="status" aria-live="polite"></span>
   </div>
 
+  <div id="map"></div>
   <section class="cards" id="cards"></section>
 
   <footer id="foot"></footer>
@@ -221,7 +232,7 @@ dialog::backdrop{background:rgba(43,47,44,.45)}
 </dialog>
 
 <script>
-const state={shops:[],mine:[],brand:'all',town:'all',query:'',favOnly:false,pos:null,sort:'default',favs:new Set(),meta:null,
+const state={shops:[],mine:[],brand:'all',town:'all',query:'',favOnly:false,openOnly:false,mapOn:false,pos:null,sort:'default',favs:new Set(),meta:null,
   lang:(()=>{try{return localStorage.getItem('lang')==='en'?'en':'my'}catch(e){return 'my'}})()};
 const T={
 my:{subtitle:'မန္တလေးမြို့အတွင်း Mini Market / Minimart ရှာဖွေပါ — လမ်း၊ မြို့နယ်၊ ဆိုင်နာမည်နဲ့ ရှာလို့ရတယ်',
@@ -242,7 +253,7 @@ my:{subtitle:'မန္တလေးမြို့အတွင်း Mini Market
  gpsNone:'GPS မရနိုင်',locating:'တည်နေရာယူနေသည်…',sortedNear:'အနီးဆုံးကနေ စီထားတယ်',locFail:'တည်နေရာ ရယူမရခဲ့',
  modalTitle:'ဆိုင်အသစ်ထည့်ရန်',closeAria:'ပိတ်ရန်',lBrand:'ဆိုင်အမျိုးအစား',lName:'ဆိုင်အမည်',
  lAddr:'လိပ်စာ / လမ်းနာမည်',lTown:'မြို့နယ်',lPhone:'ဖုန်း',addrPh:'(84) လမ်း၊ (30x77)',townPh:'ချမ်းအေးသာစံ',
- gpsBtn:'📍 တည်နေရာယူမည်',gpsDone:'✓ ရပြီ',cancel:'မထည့်ပါ',submit:'ထည့်မည်',added:'ထည့်ပြီးပါပြီ'},
+ gpsBtn:'📍 တည်နေရာယူမည်',gpsDone:'✓ ရပြီ',cancel:'မထည့်ပါ',submit:'ထည့်မည်',added:'ထည့်ပြီးပါပြီ',map:'🗺 မြေပုံ',openNow:'● အခု ဖွင့်နေတဲ့ဆိုင်',directions:'လမ်းညွှန်',mapCount:n=>`မြေပုံပေါ် ${n} ဆိုင်`,yourLoc:'သင့်တည်နေရာ'},
 en:{subtitle:'Find mini markets and minimarts in Mandalay — search by road, township or shop name',
  searchPh:'Type a road / number / township / shop name',searchAria:'Search shops',clearQAria:'Clear search',
  search:'Search',near:'📍 Nearest',fav:'★ Favourites',add:'＋ Add shop',
@@ -261,7 +272,7 @@ en:{subtitle:'Find mini markets and minimarts in Mandalay — search by road, to
  gpsNone:'GPS unavailable',locating:'Getting your location…',sortedNear:'Sorted by nearest',locFail:'Could not get location',
  modalTitle:'Add a new shop',closeAria:'Close',lBrand:'Shop type',lName:'Shop name',
  lAddr:'Address / road',lTown:'Township',lPhone:'Phone',addrPh:'84th St, (30x77)',townPh:'Chan Aye Thar San',
- gpsBtn:'📍 Get location',gpsDone:'✓ Got it',cancel:'Cancel',submit:'Add',added:'Shop added'}};
+ gpsBtn:'📍 Get location',gpsDone:'✓ Got it',cancel:'Cancel',submit:'Add',added:'Shop added',map:'🗺 Map',openNow:'● Open now',directions:'Directions',mapCount:n=>`${n} shops on map`,yourLoc:'Your location'}};
 const t=k=>T[state.lang][k];
 let fPos=null;
 const TOWN_EN={'ချမ်းအေးသာစံ':'Chan Aye Thar San','အောင်မြေသာစံ':'Aung Myay Thar San','မဟာအောင်မြေ':'Maha Aung Myay','ချမ်းမြသာစည်':'Chan Myay Thar Si','ပြည်ကြီးတံခွန်':'Pyi Gyi Tagun','အမရပူရ':'Amarapura','မန္တလေး':'Mandalay'};
@@ -274,7 +285,7 @@ function applyLang(){
   const q=$('#search');q.placeholder=t('searchPh');q.setAttribute('aria-label',t('searchAria'));
   $('#clearQ').setAttribute('aria-label',t('clearQAria'));
   $('#searchBtn').textContent=t('search');$('#locBtn').textContent=t('near');
-  $('#favBtn').textContent=t('fav');$('#addBtn').textContent=t('add');
+  $('#favBtn').textContent=t('fav');$('#addBtn').textContent=t('add');$('#mapBtn').textContent=t('map');$('#openBtn').textContent=t('openNow');
   $('#brandSel').setAttribute('aria-label',t('brandAria'));
   $('#sortSel').setAttribute('aria-label',t('sortAria'));
   $('#towns').setAttribute('aria-label',t('townsAria'));
@@ -339,6 +350,19 @@ function townOptions(){
   all().forEach(s=>{const t=(s.township_mm||'').trim();if(t)counts.set(t,(counts.get(t)||0)+1)});
   return [...counts.entries()].map(([t,n])=>({t,n})).sort((a,b)=>b.n-a.n);
 }
+function isOpenNow(s){
+  if(!s.hours)return null;
+  if(/24\s*(hours|နာရီ)/i.test(s.hours))return true;
+  const m=String(s.hours).match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+  if(!m)return null;
+  const now=new Date(),mins=now.getHours()*60+now.getMinutes();
+  const o=+m[1]*60+ +m[2],c=+m[3]*60+ +m[4];
+  return c>o?(mins>=o&&mins<c):(mins>=o||mins<c);
+}
+function dirUrl(s){
+  const dest=(s.lat&&s.lng)?`${s.lat},${s.lng}`:encodeURIComponent((s.address_mm||s.name||'')+' မန္တလေး');
+  return 'https://www.google.com/maps/dir/?api=1&destination='+dest;
+}
 function hoursHtml(s){
   if(!s.hours)return'';
   const m=String(s.hours).match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
@@ -351,7 +375,7 @@ function hoursHtml(s){
   }
   return `<div class="card-hours">🕐 ${esc(s.hours)}${badge}</div>`;
 }
-const filtersActive=()=>state.query||state.brand!=='all'||state.town!=='all'||state.favOnly;
+const filtersActive=()=>state.query||state.brand!=='all'||state.town!=='all'||state.favOnly||state.openOnly;
 
 function render(){
   const q=norm(state.query).split(' ').filter(Boolean);
@@ -362,7 +386,7 @@ function render(){
       s.city_mm==='မန္တလေး'&&
       (s.category?s.category==='mini_market':true)&&
       (s.status?s.status==='active':true)&&
-      (!state.favOnly||state.favs.has(s.id))&&
+      (!state.favOnly||state.favs.has(s.id))&&(!state.openOnly||isOpenNow(s)===true)&&
       q.every(t=>hay.includes(t));
   });
   rows=rows.map(s=>({...s,_d:(state.pos&&s.lat&&s.lng)?distKm(state.pos.lat,state.pos.lng,s.lat,s.lng):null}));
@@ -399,6 +423,7 @@ function render(){
           <button type="button" class="copy-btn" data-copy="${escA(s.phone)}">${t('copy')}</button></div>`:''}
         <div class="card-actions">
           <a class="card-link main" target="_blank" rel="noopener" href="${mapsUrl(s)}">${t('maps')}</a>
+          <a class="card-link" target="_blank" rel="noopener" href="${dirUrl(s)}">${t('directions')}</a>
           ${s.foodpanda_url?`<a class="card-link" target="_blank" rel="noopener" href="${escA(s.foodpanda_url)}">Food</a>`:''}
           <button class="card-link" type="button" data-share="${i}">${t('share')}</button>
         </div>
@@ -423,6 +448,7 @@ function render(){
     else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast(t('copied')));
   });
 
+  if(state.mapOn)drawMap(rows);
   const brands=brandOptions();
   $('#brandSel').innerHTML=`<option value="all">${t('allBrands')(brands.length)}</option>`+
     brands.map(b=>`<option value="${escA(b.key)}" ${state.brand===b.key?'selected':''}>${esc(b.label)} (${b.n})</option>`).join('');
@@ -433,7 +459,7 @@ function render(){
   $$('#towns [data-town]').forEach(b=>b.onclick=()=>{state.town=b.dataset.town;render()});
 }
 function clearFilters(){
-  state.query='';state.brand='all';state.town='all';state.favOnly=false;
+  state.query='';state.brand='all';state.town='all';state.favOnly=false;state.openOnly=false;$('#openBtn').classList.remove('active');
   $('#search').value='';$('#favBtn').classList.remove('active');$('#favBtn').setAttribute('aria-pressed','false');
   render();
 }
@@ -523,6 +549,40 @@ $('#addForm').addEventListener('submit',e=>{
 $('#langMy').addEventListener('click',()=>setLang('my'));
 $('#langEn').addEventListener('click',()=>setLang('en'));
 applyLang();
+let leafMap=null,leafLayer=null;
+function drawMap(rows){
+  const wc=rows.filter(s=>s.lat&&s.lng);
+  if(!window.L)return;
+  if(!leafMap){
+    leafMap=L.map('map').setView([21.9588,96.0891],12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(leafMap);
+    leafLayer=L.layerGroup().addTo(leafMap);
+  }
+  leafLayer.clearLayers();const pts=[];
+  wc.forEach(s=>{
+    L.circleMarker([s.lat,s.lng],{radius:7,color:'#3E5046',fillColor:'#4F6358',fillOpacity:.85}).addTo(leafLayer).bindPopup(`<b>${esc([s.brand_name,s.branch].filter(Boolean).join(' '))}</b><br>${esc(s.address_mm||'')}<br><a target="_blank" rel="noopener" href="${dirUrl(s)}">${t('directions')}</a>`);
+    pts.push([s.lat,s.lng]);
+  });
+  if(state.pos){L.circleMarker([state.pos.lat,state.pos.lng],{radius:8,color:'#354F52',fillColor:'#C9A27E',fillOpacity:.9}).addTo(leafLayer).bindPopup(t('yourLoc'));pts.push([state.pos.lat,state.pos.lng])}
+  if(pts.length)leafMap.fitBounds(pts,{padding:[30,30]});
+  setTimeout(()=>leafMap.invalidateSize(),50);
+  toast(t('mapCount')(wc.length));
+}
+$('#mapBtn').addEventListener('click',()=>{
+  state.mapOn=!state.mapOn;
+  $('#map').classList.toggle('show',state.mapOn);
+  $('#mapBtn').classList.toggle('active',state.mapOn);
+  $('#mapBtn').setAttribute('aria-pressed',String(state.mapOn));
+  if(state.mapOn&&!window.L){const sc=document.createElement('script');sc.src='./leaflet.js';sc.onload=render;document.head.appendChild(sc)}
+  else render();
+});
+$('#openBtn').addEventListener('click',()=>{
+  state.openOnly=!state.openOnly;
+  $('#openBtn').classList.toggle('active',state.openOnly);
+  $('#openBtn').setAttribute('aria-pressed',String(state.openOnly));
+  render();
+});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 loadData();
 </script>
 </body>
